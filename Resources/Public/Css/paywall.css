@@ -10,10 +10,12 @@
     --x402-text: #111827;
     --x402-muted: #6b7280;
     --x402-accent-bg: #ecfdf5;
-    --x402-accent: #059669;
+    /* Text tokens hold 4.5:1 on the background they are read on (WCAG 2.2 AA):
+       the accent on --x402-accent-bg, the error on --x402-error-bg. */
+    --x402-accent: #047857;
     --x402-error-bg: #fef2f2;
     --x402-error-border: #fecaca;
-    --x402-error: #dc2626;
+    --x402-error: #b91c1c;
     --x402-radius: 12px;
 }
 
@@ -159,7 +161,9 @@ body.x402-page {
 }
 
 .x402-paywall__caip2 {
-    opacity: 0.7;
+    /* Already in the muted colour of the line; thinning it further took the
+       network id below 4.5:1 (2.7:1 on the light card). */
+    white-space: nowrap;
 }
 
 .x402-paywall__resource {
