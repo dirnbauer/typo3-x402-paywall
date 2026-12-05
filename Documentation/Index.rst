@@ -22,7 +22,9 @@ TYPO3 x402 Paywall
     webconsulting
 
 :License:
-    GPL-2.0-or-later
+    This document is published under the
+    `Creative Commons BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+    license.
 
 |extension_name| gates TYPO3 pages and API routes with the x402 HTTP payment
 protocol. It answers ``402 Payment Required`` with a ``PAYMENT-REQUIRED``
