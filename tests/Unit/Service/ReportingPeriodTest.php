@@ -24,6 +24,8 @@ final class ReportingPeriodTest extends UnitTestCase
         $values = ReportingPeriod::values();
 
         self::assertSame(['today', '7days', '30days', 'all'], $values);
+        // PHPStan proves this from the PHPDoc of values(); the test checks the code.
+        // @phpstan-ignore staticMethod.alreadyNarrowedType
         self::assertSame(ReportingPeriod::cases(), array_map(ReportingPeriod::from(...), $values));
     }
 
