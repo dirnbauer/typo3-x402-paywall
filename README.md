@@ -43,8 +43,11 @@ is served in the same request. No accounts, no sessions, no card forms.
 
 ## Install
 
+The package is distributed through GitHub, not Packagist:
+
 ```bash
-composer require webconsulting/typo3-x402-paywall
+composer config repositories.x402-paywall vcs https://github.com/dirnbauer/typo3-x402-paywall.git
+composer require webconsulting/typo3-x402-paywall:^1.4
 vendor/bin/typo3 database:updateschema   # pages.tx_x402_* columns and tx_x402_payment_log
 ```
 

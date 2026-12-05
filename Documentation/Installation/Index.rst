@@ -6,10 +6,14 @@
 Installation
 ============
 
+The package is distributed through GitHub, not Packagist, so its repository
+is registered first:
+
 ..  code-block:: bash
     :caption: Install with Composer
 
-    composer require webconsulting/typo3-x402-paywall
+    composer config repositories.x402-paywall vcs https://github.com/dirnbauer/typo3-x402-paywall.git
+    composer require webconsulting/typo3-x402-paywall:^1.4
     vendor/bin/typo3 database:updateschema
 
 The schema update adds three columns to :sql:`pages`
