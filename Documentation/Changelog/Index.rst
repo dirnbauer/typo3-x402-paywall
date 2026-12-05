@@ -9,6 +9,20 @@ Changelog
 The complete release history is kept in
 `CHANGELOG.md <https://github.com/dirnbauer/typo3-x402-paywall/blob/main/CHANGELOG.md>`__.
 
+1.4.3
+=====
+
+*   The 402 page meets WCAG 2.2 AA contrast: darker accent and error text,
+    and the network id is no longer faded. Sites that override
+    ``--x402-accent`` or ``--x402-error`` check their own values.
+*   The installation steps register the GitHub repository before
+    ``composer require``.
+
+1.4.2
+=====
+
+*   Tooling only: current development tools, PHP 8.4 and 8.5 checks.
+
 1.4.1
 =====
 

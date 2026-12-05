@@ -3,6 +3,14 @@
 All notable changes to `webconsulting/typo3-x402-paywall` are documented in
 this file.
 
+## 1.4.3 — 2026-12-05
+
+### Fixed
+
+- Contrast of the 402 page (WCAG 2.2 AA): the price badge and the info box use `--x402-accent: #047857` (5.2:1 on their green, was 3.6:1), the error box `--x402-error: #b91c1c` (5.9:1, was 4.4:1), and the network id is no longer thinned with `opacity: 0.7` (2.7:1 on the light card; it keeps the muted colour of its line). `PaywallStylesheetContrastTest` checks the text pairs of the light and the dark palette.
+- README and the installation manual register the GitHub repository before `composer require`: the package is not on Packagist, so the bare line did not resolve.
+- PHPStan 2.x reported an assertion of `ReportingPeriodTest` as always true (it reads the PHPDoc of `values()`); the runtime check stays, with the reason next to it.
+
 ## 1.4.2 — 2026-10-24
 
 ### Changed
