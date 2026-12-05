@@ -120,6 +120,10 @@ Manual: [Documentation/Index.rst](Documentation/Index.rst) · Release notes:
 [CHANGELOG.md](CHANGELOG.md) · Protocol:
 [x402-foundation/x402 specs](https://github.com/x402-foundation/x402/tree/6fe0d4bfd104e8c61ae0b6aeaefe9da506d502ff/specs)
 
-## License
+## Licence
 
-GPL-2.0-or-later
+[GNU General Public License, version 2 or later](LICENSE) (SPDX: `GPL-2.0-or-later`).
+
+Copyright (C) 2026 webconsulting GmbH
+
+This package contains no third-party material.
