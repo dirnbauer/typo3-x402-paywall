@@ -123,7 +123,7 @@
     </unit>
     <unit id="dashboard.sites.test">
       <segment>
-        <source>Test</source>
+        <source>Test site</source>
       </segment>
     </unit>
     <unit id="dashboard.sites.empty.title">
@@ -133,7 +133,7 @@
     </unit>
     <unit id="dashboard.sites.empty.description">
       <segment>
-        <source>Add an x402_paywall block to the configuration of a site (config/sites/&lt;identifier&gt;/config.yaml), then enable the paywall in the page properties of the pages you want to sell.</source>
+        <source>Add an x402_paywall block to a site configuration (config/sites/&lt;identifier&gt;/config.yaml). Then enable the paywall in the page properties of pages you want to sell.</source>
       </segment>
     </unit>
     <unit id="dashboard.transactions">
@@ -253,7 +253,7 @@
     </unit>
     <unit id="problem.missing_cdp_credentials">
       <segment>
-        <source>CDP authentication is enabled, but no API key is available (facilitator_api_key_id and facilitator_api_key_secret, or the environment variables CDP_API_KEY_ID and CDP_API_KEY_SECRET).</source>
+        <source>CDP authentication is enabled, but no API key is available. Configure facilitator_api_key_id and facilitator_api_key_secret, or set CDP_API_KEY_ID and CDP_API_KEY_SECRET.</source>
       </segment>
     </unit>
     <unit id="problem.unknown_facilitator_auth">
@@ -283,7 +283,7 @@
     </unit>
     <unit id="simulator.description">
       <segment>
-        <source>Plays the client side of an x402 payment against a site of this installation: request a paywalled page, send a payment with an invalid signature or ask the facilitator what it supports. Nothing is paid.</source>
+        <source>Plays the client side of an x402 payment against a site in this installation. Request a paywalled page, send an invalid signature, or inspect the facilitator. Nothing is paid.</source>
       </segment>
     </unit>
     <unit id="simulator.site">
@@ -388,7 +388,7 @@
     </unit>
     <unit id="simulator.scenario.facilitator.description">
       <segment>
-        <source>Calls GET /supported of the facilitator configured for the site, with its API key, and checks that it offers exact payments on the network of the site.</source>
+        <source>Calls GET /supported on the site's configured facilitator using its API key. Checks whether it offers exact payments on the site's network.</source>
       </segment>
     </unit>
     <unit id="simulator.error.invalid_request">

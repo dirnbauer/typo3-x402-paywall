@@ -142,7 +142,7 @@
     <unit id="dashboard.sites.cdp">
       <segment>
         <source>CDP API key</source>
-        <target>CDP-API-Schlüssel</target>
+        <target>CDP-API-Key</target>
       </segment>
     </unit>
     <unit id="dashboard.sites.test">
@@ -160,7 +160,7 @@
     <unit id="dashboard.sites.empty.description">
       <segment>
         <source>Add an x402_paywall block to the configuration of a site (config/sites/&lt;identifier&gt;/config.yaml), then enable the paywall in the page properties of the pages you want to sell.</source>
-        <target>Ergänzen Sie die Konfiguration einer Site (config/sites/&lt;identifier&gt;/config.yaml) um einen x402_paywall-Block und aktivieren Sie die Bezahlschranke dann in den Seiteneigenschaften der Seiten, die Sie verkaufen möchten.</target>
+        <target>Ergänzen Sie eine Site-Konfiguration (config/sites/&lt;identifier&gt;/config.yaml) um einen x402_paywall-Block. Aktivieren Sie die Bezahlschranke danach in den Seiteneigenschaften der Seiten, die Sie verkaufen möchten.</target>
       </segment>
     </unit>
     <unit id="dashboard.transactions">
@@ -286,7 +286,7 @@
     <unit id="problem.unknown_asset">
       <segment>
         <source>The token contract is unknown: set asset_address, asset_decimals, asset_name and asset_version for this network and currency.</source>
-        <target>Der Token-Vertrag ist unbekannt: Setzen Sie asset_address, asset_decimals, asset_name und asset_version für dieses Netzwerk und diese Währung.</target>
+        <target>Der Token-Contract ist unbekannt: Setzen Sie asset_address, asset_decimals, asset_name und asset_version für dieses Netzwerk und diese Währung.</target>
       </segment>
     </unit>
     <unit id="problem.testnet_facilitator">
@@ -298,13 +298,13 @@
     <unit id="problem.cdp_without_authentication">
       <segment>
         <source>The Coinbase CDP facilitator needs facilitator_auth: cdp and an API key.</source>
-        <target>Der Facilitator von Coinbase CDP benötigt facilitator_auth: cdp und einen API-Schlüssel.</target>
+        <target>Der Facilitator von Coinbase CDP benötigt facilitator_auth: cdp und einen API-Key.</target>
       </segment>
     </unit>
     <unit id="problem.missing_cdp_credentials">
       <segment>
         <source>CDP authentication is enabled, but no API key is available (facilitator_api_key_id and facilitator_api_key_secret, or the environment variables CDP_API_KEY_ID and CDP_API_KEY_SECRET).</source>
-        <target>Die CDP-Authentifizierung ist aktiviert, aber es ist kein API-Schlüssel verfügbar (facilitator_api_key_id und facilitator_api_key_secret oder die Umgebungsvariablen CDP_API_KEY_ID und CDP_API_KEY_SECRET).</target>
+        <target>Die CDP-Authentifizierung ist aktiviert, aber es ist kein API-Key verfügbar. Konfigurieren Sie facilitator_api_key_id und facilitator_api_key_secret oder setzen Sie CDP_API_KEY_ID und CDP_API_KEY_SECRET.</target>
       </segment>
     </unit>
     <unit id="problem.unknown_facilitator_auth">
@@ -340,7 +340,7 @@
     <unit id="simulator.description">
       <segment>
         <source>Plays the client side of an x402 payment against a site of this installation: request a paywalled page, send a payment with an invalid signature or ask the facilitator what it supports. Nothing is paid.</source>
-        <target>Spielt die Client-Seite einer x402-Zahlung gegen eine Site dieser Installation durch: eine geschützte Seite anfragen, eine Zahlung mit ungültiger Signatur senden oder den Facilitator nach seinen Fähigkeiten fragen. Dabei wird nichts bezahlt.</target>
+        <target>Spielt die Client-Seite einer x402-Zahlung gegen eine Site dieser Installation durch. Fragen Sie eine geschützte Seite an, senden Sie eine ungültige Signatur oder prüfen Sie den Facilitator. Dabei wird nichts bezahlt.</target>
       </segment>
     </unit>
     <unit id="simulator.site">
@@ -466,7 +466,7 @@
     <unit id="simulator.scenario.facilitator.description">
       <segment>
         <source>Calls GET /supported of the facilitator configured for the site, with its API key, and checks that it offers exact payments on the network of the site.</source>
-        <target>Ruft GET /supported des für die Site konfigurierten Facilitators mit dessen API-Schlüssel auf und prüft, ob er exact-Zahlungen im Netzwerk der Site anbietet.</target>
+        <target>Ruft GET /supported des für die Site konfigurierten Facilitators mit dessen API-Key auf und prüft, ob er exact-Zahlungen im Netzwerk der Site anbietet.</target>
       </segment>
     </unit>
     <unit id="simulator.error.invalid_request">
@@ -502,7 +502,7 @@
     <unit id="simulator.outcome.payment_required">
       <segment>
         <source>The paywall works: 402 Payment Required, {amount} atomic units on {network}.</source>
-        <target>Die Bezahlschranke funktioniert: 402 Payment Required, {amount} atomare Einheiten auf {network}.</target>
+        <target>Die Bezahlschranke funktioniert: 402 Payment Required, {amount} Atomic Units auf {network}.</target>
       </segment>
     </unit>
     <unit id="simulator.outcome.rejected">
