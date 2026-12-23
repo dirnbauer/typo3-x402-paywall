@@ -3,6 +3,12 @@
 All notable changes to `webconsulting/typo3-x402-paywall` are documented in
 this file.
 
+## 1.4.4 — 2026-12-23
+
+### Changed
+
+- Clarify German paywall controls and split long module descriptions into shorter sentences.
+
 ## 1.4.3 — 2026-12-05
 
 ### Fixed
