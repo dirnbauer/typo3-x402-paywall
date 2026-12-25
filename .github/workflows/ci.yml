@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
   pull_request:
   workflow_dispatch:
 
@@ -15,6 +13,10 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+  COMPOSER_CACHE_DIR: /home/runner/.cache/composer
 
 jobs:
   qa:
@@ -34,6 +36,14 @@ jobs:
 
       - name: Validate composer.json
         run: composer validate --strict
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.cache/composer/files
+          key: composer-files-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: |
+            composer-files-${{ runner.os }}-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -72,6 +82,14 @@ jobs:
           coverage: none
           tools: composer:v2
           extensions: intl, mbstring, pdo_sqlite, sodium, sqlite3, xml, zip
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.cache/composer/files
+          key: composer-files-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: |
+            composer-files-${{ runner.os }}-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -118,6 +136,14 @@ jobs:
           tools: composer:v2
           extensions: intl, mbstring, mysqli, pdo_sqlite, sodium, sqlite3, xml, zip
           ini-values: memory_limit=1G
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.cache/composer/files
+          key: composer-files-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: |
+            composer-files-${{ runner.os }}-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
