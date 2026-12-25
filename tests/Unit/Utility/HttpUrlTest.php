@@ -32,11 +32,47 @@ final class HttpUrlTest extends UnitTestCase
     }
 
     #[Test]
-    public function rejectsLocalhostAndUnresolvableHosts(): void
+    public function rejectsLocalhostAndValidatesResolvedHostAddresses(): void
     {
         self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('http://localhost/premium'));
         self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('http://foo.localhost/premium'));
-        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('https://does-not-exist.invalid/premium'));
+        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('https://does-not-exist.invalid/premium', static fn(): array => []));
+        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('https://resolver-error.example.test/premium', static fn(): ?array => null));
+        self::assertTrue(HttpUrl::isAllowedOutboundHttpUrl('https://public.example.test/premium', static fn(): array => ['93.184.216.34']));
+        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl('https://internal.example.test/premium', static fn(): array => ['93.184.216.34', '10.0.0.5']));
+    }
+
+    #[Test]
+    public function allowsSingleFamilyWhenOtherFamilyIsEmptyButFailsClosedOnPartialDnsFailure(): void
+    {
+        // IPv4-only host with valid empty AAAA answer is allowed.
+        self::assertTrue(HttpUrl::isAllowedOutboundHttpUrl(
+            'https://ipv4-only.example.test/premium',
+            null,
+            static fn(string $host, int $type): array => $type === DNS_A ? [['ip' => '93.184.216.34']] : [],
+        ));
+
+        // Partial-family resolver failure (AAAA returns false while A succeeds) must fail closed.
+        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl(
+            'https://partial-failure.example.test/premium',
+            null,
+            static fn(string $host, int $type): array|false => $type === DNS_A ? [['ip' => '93.184.216.34']] : false,
+        ));
+
+        // Partial-family resolver warning (native E_WARNING emitted during AAAA lookup) must fail closed.
+        self::assertFalse(HttpUrl::isAllowedOutboundHttpUrl(
+            'https://partial-warning.example.test/premium',
+            null,
+            static function (string $host, int $type): array {
+                if ($type === DNS_A) {
+                    return [['ip' => '93.184.216.34']];
+                }
+                // Trigger a native in-memory E_WARNING (like dns_get_record() on resolver failure).
+                self::assertFalse(hex2bin('abc'));
+
+                return [];
+            },
+        ));
     }
 
     #[Test]

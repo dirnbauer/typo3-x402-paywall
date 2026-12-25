@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Webconsulting\X402Paywall\Tests\Unit\Mcp\Tool;
 
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\LoggerInterface;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Webconsulting\X402Paywall\Mcp\Tool\AbstractMcpTool;
 use Webconsulting\X402Paywall\Tests\Unit\JsonTestTrait;
@@ -31,13 +32,34 @@ final class AbstractMcpToolTest extends UnitTestCase
     }
 
     #[Test]
-    public function executeNormalisesExceptionsIntoJsonErrors(): void
+    public function executeReturnsValidationMessagesForInvalidArguments(): void
     {
         $tool = $this->tool(static function (array $args): string {
-            throw new \RuntimeException('failed');
+            throw new \InvalidArgumentException('Invalid payment header');
         });
 
-        self::assertSame(['error' => 'failed'], Json::decodeObject($tool->execute([])));
+        self::assertSame(['error' => 'Invalid payment header'], Json::decodeObject($tool->execute([])));
+    }
+
+    #[Test]
+    public function executeMasksUnexpectedExceptionsAndLogsDiagnostics(): void
+    {
+        $exception = new \RuntimeException('SQLSTATE[HY000]: sensitive internals');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'MCP tool execution failed',
+                self::callback(static fn(array $context): bool => ($context['tool'] ?? null) === 'test_tool'
+                    && ($context['exception'] ?? null) === $exception),
+            );
+
+        $tool = $this->tool(static function (array $args) use ($exception): string {
+            throw $exception;
+        });
+        $tool->setLogger($logger);
+
+        self::assertSame(['error' => 'Tool execution failed.'], Json::decodeObject($tool->execute([])));
     }
 
     #[Test]

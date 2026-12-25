@@ -14,6 +14,7 @@ namespace Webconsulting\X402Paywall\Tests\Unit\Mcp\Tool;
 
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Response;
@@ -83,6 +84,35 @@ final class X402ProbeToolTest extends UnitTestCase
 
         $private = Json::decodeObject($this->tool(new Response())->execute(['url' => 'http://127.0.0.1/']));
         self::assertSame('URL is not allowed for server-side probes', $private['error']);
+    }
+
+    #[Test]
+    public function logsSanitizedUrlAndExceptionClassWhenRequestFails(): void
+    {
+        $requestFactory = self::createStub(RequestFactory::class);
+        $requestFactory->method('request')->willThrowException(
+            new \RuntimeException('Connection failed for https://user:secret@93.184.216.34:8443/premium?token=abc#frag'),
+        );
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'x402 probe HTTP request failed',
+                [
+                    'url' => 'https://93.184.216.34:8443/premium',
+                    'exceptionClass' => \RuntimeException::class,
+                ],
+            );
+
+        $tool = new X402ProbeTool($requestFactory);
+        $tool->setLogger($logger);
+
+        $result = Json::decodeObject($tool->execute([
+            'url' => 'https://user:secret@93.184.216.34:8443/premium?token=abc#frag',
+        ]));
+
+        self::assertSame(['error' => 'Request failed.'], $result);
     }
 
     private function tool(ResponseInterface $response): X402ProbeTool

@@ -12,18 +12,24 @@ declare(strict_types=1);
 
 namespace Webconsulting\X402Paywall\Controller;
 
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 
 /**
  * Labels of the backend module (translation domain "x402_paywall.mod", locallang_mod.xlf)
  * in the language of the current backend user.
  */
-final readonly class ModuleLabels
+final class ModuleLabels
 {
     public const string DOMAIN = 'x402_paywall.mod';
 
+    private ?LanguageService $languageService = null;
+    private ?BackendUserAuthentication $cachedUser = null;
+    private string $cachedUserLang = '';
+
     public function __construct(
-        private LanguageServiceFactory $languageServiceFactory,
+        private readonly LanguageServiceFactory $languageServiceFactory,
     ) {}
 
     /**
@@ -31,10 +37,24 @@ final readonly class ModuleLabels
      */
     public function get(string $key, array $arguments = []): string
     {
-        $label = (string)$this->languageServiceFactory
-            ->createFromUserPreferences($GLOBALS['BE_USER'] ?? null)
-            ->translate($key, self::DOMAIN, $arguments);
+        $label = (string)$this->languageService()->translate($key, self::DOMAIN, $arguments);
 
         return $label !== '' ? $label : $key;
+    }
+
+    private function languageService(): LanguageService
+    {
+        $rawUser = $GLOBALS['BE_USER'] ?? null;
+        $user = $rawUser instanceof BackendUserAuthentication ? $rawUser : null;
+        $rawLang = $user !== null ? ($user->user['lang'] ?? '') : '';
+        $lang = is_string($rawLang) ? $rawLang : '';
+
+        if ($this->languageService === null || $this->cachedUser !== $user || $this->cachedUserLang !== $lang) {
+            $this->languageService = $this->languageServiceFactory->createFromUserPreferences($user);
+            $this->cachedUser = $user;
+            $this->cachedUserLang = $lang;
+        }
+
+        return $this->languageService;
     }
 }

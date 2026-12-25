@@ -86,7 +86,12 @@ final class X402ProbeTool extends AbstractMcpTool
                 'http_errors' => false,
             ]);
         } catch (\Throwable $exception) {
-            return Json::encode(['error' => 'Request failed: ' . $exception->getMessage()]);
+            $this->logger?->warning('x402 probe HTTP request failed', [
+                'url' => self::sanitizeUrlForLog($url),
+                'exceptionClass' => $exception::class,
+            ]);
+
+            return Json::encode(['error' => 'Request failed.']);
         }
 
         $status = $response->getStatusCode();
@@ -145,5 +150,27 @@ final class X402ProbeTool extends AbstractMcpTool
                 $requirement->payTo,
             ),
         ];
+    }
+
+    /**
+     * Strips userinfo, query string and fragment before logging outbound URLs.
+     */
+    private static function sanitizeUrlForLog(string $url): string
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts)) {
+            return '';
+        }
+
+        $scheme = isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
+        $host = isset($parts['host']) ? strtolower($parts['host']) : '';
+        if ($scheme === '' || $host === '') {
+            return '';
+        }
+
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $path = $parts['path'] ?? '/';
+
+        return $scheme . '://' . $host . $port . $path;
     }
 }

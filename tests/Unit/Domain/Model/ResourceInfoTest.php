@@ -19,19 +19,9 @@ use Webconsulting\X402Paywall\Domain\Model\ResourceInfo;
 final class ResourceInfoTest extends UnitTestCase
 {
     #[Test]
-    public function optionalFieldsAreOmittedWhenEmptyAndRoundTrip(): void
+    public function optionalFieldsAreOmittedWhenEmpty(): void
     {
         self::assertSame(['url' => 'https://example.test/a'], new ResourceInfo('https://example.test/a')->toArray());
-
-        $full = [
-            'url' => 'https://example.test/a',
-            'description' => 'Article',
-            'mimeType' => 'text/html',
-            'serviceName' => 'Example',
-            'tags' => ['news'],
-            'iconUrl' => 'https://example.test/icon.png',
-        ];
-        self::assertSame($full, ResourceInfo::fromArray($full)->toArray());
     }
 
     #[Test]

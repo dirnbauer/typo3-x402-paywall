@@ -12,14 +12,18 @@ declare(strict_types=1);
 
 namespace Webconsulting\X402Paywall\Mcp\Tool;
 
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use Webconsulting\X402Paywall\Utility\Json;
 
 /**
  * Base class of the SDK-neutral MCP tools. Tools are tagged "mcp.tool" and picked up by
  * hn/typo3-mcp-server, which converts the returned string into the installed SDK's result type.
  */
-abstract class AbstractMcpTool
+abstract class AbstractMcpTool implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     /**
      * @return array<string, mixed>
      */
@@ -45,9 +49,18 @@ abstract class AbstractMcpTool
     {
         try {
             return $this->doExecute($args);
-        } catch (\Throwable $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return Json::encode([
                 'error' => $exception->getMessage(),
+            ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        } catch (\Throwable $exception) {
+            $this->logger?->error('MCP tool execution failed', [
+                'tool' => $this->getName(),
+                'exception' => $exception,
+            ]);
+
+            return Json::encode([
+                'error' => 'Tool execution failed.',
             ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
         }
     }

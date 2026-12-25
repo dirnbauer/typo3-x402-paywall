@@ -20,11 +20,14 @@ use Webconsulting\X402Paywall\Service\ContentTypeResolver;
 final class ContentTypeResolverTest extends UnitTestCase
 {
     #[Test]
-    public function detectsNewsRecordsFromPluginParameters(): void
+    public function detectsNewsAndEventRecordsFromPluginParameters(): void
     {
-        $request = (new ServerRequest('https://example.test/news/detail'))->withQueryParams(['tx_news_pi1' => ['news' => '42', 'action' => 'detail']]);
+        $resolver = new ContentTypeResolver();
+        $newsRequest = (new ServerRequest('https://example.test/news/detail'))->withQueryParams(['tx_news_pi1' => ['news' => '42', 'action' => 'detail']]);
+        $eventRequest = (new ServerRequest('https://example.test/events/detail'))->withQueryParams(['tx_sfeventmgt_pieventdetail' => ['event' => '17']]);
 
-        self::assertSame(['type' => 'news', 'uid' => 42], (new ContentTypeResolver())->resolve($request, 7));
+        self::assertSame(['type' => 'news', 'uid' => 42], $resolver->resolve($newsRequest, 7));
+        self::assertSame(['type' => 'event', 'uid' => 17], $resolver->resolve($eventRequest, 7));
     }
 
     #[Test]

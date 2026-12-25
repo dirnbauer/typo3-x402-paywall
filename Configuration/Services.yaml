@@ -14,6 +14,12 @@ services:
 
   Webconsulting\X402Paywall\:
     resource: '../src/*'
+    exclude:
+      - '../src/Domain/Model/*'
+      - '../src/Event/*'
+      - '../src/Utility/*'
+      - '../src/Legacy/*'
+      - '../src/Configuration/PaywallConfiguration.php'
 
   Webconsulting\X402Paywall\Middleware\X402PaywallMiddleware:
     public: true

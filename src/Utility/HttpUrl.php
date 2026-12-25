@@ -17,8 +17,15 @@ namespace Webconsulting\X402Paywall\Utility;
  */
 final class HttpUrl
 {
-    public static function isAllowedOutboundHttpUrl(string $url): bool
-    {
+    /**
+     * @param (callable(string): (list<string>|null))|null $hostResolver Optional host resolver override returning resolved IPs or null on resolver failure
+     * @param (callable(string, int): (array<int, array<string, mixed>>|false))|null $dnsRecordLookup Optional per-family DNS lookup override for deterministic tests
+     */
+    public static function isAllowedOutboundHttpUrl(
+        string $url,
+        ?callable $hostResolver = null,
+        ?callable $dnsRecordLookup = null,
+    ): bool {
         $parts = parse_url($url);
         if (!is_array($parts)) {
             return false;
@@ -39,8 +46,10 @@ final class HttpUrl
             return self::isPublicIp($host);
         }
 
-        $resolvedAddresses = self::resolveHost($host);
-        if ($resolvedAddresses === []) {
+        $resolvedAddresses = $hostResolver !== null
+            ? $hostResolver($host)
+            : self::resolveHost($host, $dnsRecordLookup);
+        if ($resolvedAddresses === null || $resolvedAddresses === []) {
             return false;
         }
 
@@ -63,28 +72,42 @@ final class HttpUrl
     }
 
     /**
-     * @return string[]
+     * Resolves A and AAAA records for a host, failing closed (returning null)
+     * whenever either family encounters a resolver error or emits an E_WARNING.
+     * A valid empty answer ([]) for one family is allowed when the other family
+     * resolves cleanly.
+     *
+     * @param (callable(string, int): (array<int, array<string, mixed>>|false))|null $dnsRecordLookup
+     * @return list<string>|null
      */
-    private static function resolveHost(string $host): array
+    private static function resolveHost(string $host, ?callable $dnsRecordLookup = null): ?array
     {
+        $lookup = $dnsRecordLookup ?? static fn(string $queryHost, int $type): array|false => dns_get_record($queryHost, $type);
         $addresses = [];
-        $records = @dns_get_record($host, DNS_A + DNS_AAAA);
+        $warningTriggered = false;
 
-        if (is_array($records)) {
-            foreach ($records as $record) {
-                foreach (['ip', 'ipv6'] as $key) {
-                    if (isset($record[$key]) && is_scalar($record[$key])) {
-                        $addresses[] = (string)$record[$key];
+        set_error_handler(static function () use (&$warningTriggered): bool {
+            $warningTriggered = true;
+
+            return true;
+        }, E_WARNING);
+
+        try {
+            foreach ([DNS_A, DNS_AAAA] as $recordType) {
+                $records = $lookup($host, $recordType);
+                if (!is_array($records) || $warningTriggered) {
+                    return null;
+                }
+                foreach ($records as $record) {
+                    foreach (['ip', 'ipv6'] as $key) {
+                        if (isset($record[$key]) && is_scalar($record[$key])) {
+                            $addresses[] = (string)$record[$key];
+                        }
                     }
                 }
             }
-        }
-
-        if ($addresses === []) {
-            $fallbackAddresses = @gethostbynamel($host);
-            if (is_array($fallbackAddresses)) {
-                $addresses = array_merge($addresses, $fallbackAddresses);
-            }
+        } finally {
+            restore_error_handler();
         }
 
         return array_values(array_unique($addresses));

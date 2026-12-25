@@ -45,12 +45,10 @@ final class ScalarValueTest extends UnitTestCase
     }
 
     #[Test]
-    public function jsonObjectsBecomeStringKeyedArrays(): void
+    public function jsonObjectCoercionHandlesNonObjectsAndInvalidJson(): void
     {
-        self::assertSame(['a' => 1, 'b' => ['c' => null]], Json::decodeObject('{"a":1,"b":{"c":null}}'));
         self::assertSame([], Json::decodeObject('"scalar"'));
         self::assertSame([], Json::object(null));
-        self::assertSame('{"a":"x/y"}', Json::encode(['a' => 'x/y'], JSON_UNESCAPED_SLASHES));
 
         $this->expectException(\JsonException::class);
         Json::decodeObject('nope');

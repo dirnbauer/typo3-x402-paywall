@@ -34,6 +34,8 @@ final readonly class ContentTypeResolver
         'tx_blog_pi1' => ['post', 'blog_post'],
         'tx_blog' => ['post', 'blog_post'],
         'tx_cal_controller' => ['event_id', 'event'],
+        'tx_sfeventmgt_pieventdetail' => ['event', 'event'],
+        'tx_sfeventmgt_pieventregistration' => ['event', 'event'],
         'tx_seminars' => ['showUid', 'seminar'],
         'tx_events2_pi1' => ['event', 'event'],
         'tx_falkevents_pi1' => ['event', 'event'],

@@ -12,14 +12,17 @@ declare(strict_types=1);
 
 namespace Webconsulting\X402Paywall\Controller;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Webconsulting\X402Paywall\Configuration\ConfigurationProvider;
 use Webconsulting\X402Paywall\Configuration\PaywallConfiguration;
 use Webconsulting\X402Paywall\Service\PaymentLogger;
@@ -45,6 +48,7 @@ final readonly class PaywallDashboardController
         private ConfigurationProvider $configurationProvider,
         private UriBuilder $uriBuilder,
         private ModuleLabels $labels,
+        private ConnectionPool $connectionPool,
     ) {}
 
     public function mainAction(ServerRequestInterface $request): ResponseInterface
@@ -63,12 +67,27 @@ final readonly class PaywallDashboardController
             ];
         }
 
+        $configuredSites = array_values(array_filter(
+            $this->siteFinder->getAllSites(),
+            static fn(Site $site): bool => is_array($site->getConfiguration()['x402_paywall'] ?? null),
+        ));
+        $recentTransactionRows = $this->paymentLogger->getRecentTransactions(self::RECENT_TRANSACTIONS);
+        $topPageRows = $this->paymentLogger->getTopPages(self::TOP_PAGES, ReportingPeriod::Last30Days->since());
+
+        $pageTitles = $this->loadPageTitles($this->collectNeededPageUids($configuredSites, $recentTransactionRows, $topPageRows));
+
         $view->assignMultiple([
             'periods' => $periods,
             'statusCounts' => $this->paymentLogger->countByStatus(ReportingPeriod::Last30Days->since()),
-            'sites' => $this->siteSummaries(),
-            'recentTransactions' => array_map($this->transaction(...), $this->paymentLogger->getRecentTransactions(self::RECENT_TRANSACTIONS)),
-            'topPages' => array_map($this->topPage(...), $this->paymentLogger->getTopPages(self::TOP_PAGES, ReportingPeriod::Last30Days->since())),
+            'sites' => $this->siteSummaries($configuredSites, $pageTitles),
+            'recentTransactions' => array_map(
+                static fn(array $row): array => self::transaction($row, $pageTitles),
+                $recentTransactionRows,
+            ),
+            'topPages' => array_map(
+                static fn(array $row): array => self::topPage($row, $pageTitles),
+                $topPageRows,
+            ),
             'simulatorUri' => (string)$this->uriBuilder->buildUriFromRoute(PaywallSimulatorController::ROUTE),
             'dateFormat' => ScalarValue::string($GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] ?? null, 'd-m-y')
                 . ' ' . ScalarValue::string($GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] ?? null, 'H:i'),
@@ -80,19 +99,18 @@ final readonly class PaywallDashboardController
     /**
      * Sites with an "x402_paywall" block in their configuration.
      *
+     * @param list<Site> $sites
+     * @param array<int, string> $pageTitles
      * @return list<array<string, mixed>>
      */
-    private function siteSummaries(): array
+    private function siteSummaries(array $sites, array $pageTitles): array
     {
         $summaries = [];
-        foreach ($this->siteFinder->getAllSites() as $site) {
-            if (!is_array($site->getConfiguration()['x402_paywall'] ?? null)) {
-                continue;
-            }
+        foreach ($sites as $site) {
             $config = $this->configurationProvider->getForSite($site);
             $summaries[] = [
                 'identifier' => $site->getIdentifier(),
-                'title' => self::siteTitle($site),
+                'title' => self::siteTitle($site, $pageTitles),
                 'base' => (string)$site->getBase(),
                 'enabled' => $config->enabled,
                 'active' => $config->isValid(),
@@ -114,9 +132,10 @@ final readonly class PaywallDashboardController
 
     /**
      * @param array<string, mixed> $row
+     * @param array<int, string> $pageTitles
      * @return array<string, mixed>
      */
-    private function transaction(array $row): array
+    private static function transaction(array $row, array $pageTitles): array
     {
         $network = ScalarValue::string($row['network'] ?? null);
         $transaction = ScalarValue::string($row['tx_hash'] ?? null);
@@ -127,7 +146,7 @@ final readonly class PaywallDashboardController
             'uid' => ScalarValue::int($row['uid'] ?? null),
             'time' => ScalarValue::int($row['crdate'] ?? null),
             'pageUid' => $pageUid,
-            'pageTitle' => self::pageTitle($pageUid),
+            'pageTitle' => $pageTitles[$pageUid] ?? '',
             'amount' => ScalarValue::string($row['amount'] ?? null),
             'currency' => ScalarValue::string($row['currency'] ?? null),
             'network' => PaywallConfiguration::networkLabel($network),
@@ -142,30 +161,97 @@ final readonly class PaywallDashboardController
 
     /**
      * @param array<string, mixed> $row
+     * @param array<int, string> $pageTitles
      * @return array{uid: int, title: string, transactions: int, revenue: string}
      */
-    private function topPage(array $row): array
+    private static function topPage(array $row, array $pageTitles): array
     {
         $uid = ScalarValue::int($row['page_uid'] ?? null);
 
         return [
             'uid' => $uid,
-            'title' => self::pageTitle($uid),
+            'title' => $pageTitles[$uid] ?? '',
             'transactions' => ScalarValue::int($row['transactions'] ?? null),
             'revenue' => rtrim(rtrim(number_format(ScalarValue::float($row['revenue'] ?? null), 6, '.', ''), '0'), '.'),
         ];
     }
 
-    private static function siteTitle(Site $site): string
+    /**
+     * @param array<int, string> $pageTitles
+     */
+    private static function siteTitle(Site $site, array $pageTitles): string
     {
         $websiteTitle = ScalarValue::string($site->getConfiguration()['websiteTitle'] ?? null);
 
-        return $websiteTitle !== '' ? $websiteTitle : self::pageTitle($site->getRootPageId());
+        return $websiteTitle !== '' ? $websiteTitle : ($pageTitles[$site->getRootPageId()] ?? '');
     }
 
-    private static function pageTitle(int $uid): string
+    /**
+     * @param list<Site> $sites
+     * @param list<array<string, mixed>> $recentTransactions
+     * @param list<array<string, mixed>> $topPages
+     * @return list<int>
+     */
+    private function collectNeededPageUids(array $sites, array $recentTransactions, array $topPages): array
     {
-        return $uid > 0 ? ScalarValue::string(BackendUtility::getRecord('pages', $uid, 'title')['title'] ?? null) : '';
+        $uids = [];
+        foreach ($sites as $site) {
+            if (ScalarValue::string($site->getConfiguration()['websiteTitle'] ?? null) === '' && $site->getRootPageId() > 0) {
+                $uids[$site->getRootPageId()] = $site->getRootPageId();
+            }
+        }
+        foreach ($recentTransactions as $row) {
+            $uid = ScalarValue::int($row['page_uid'] ?? null);
+            if ($uid > 0) {
+                $uids[$uid] = $uid;
+            }
+        }
+        foreach ($topPages as $row) {
+            $uid = ScalarValue::int($row['page_uid'] ?? null);
+            if ($uid > 0) {
+                $uids[$uid] = $uid;
+            }
+        }
+
+        return array_values($uids);
+    }
+
+    /**
+     * @param list<int> $uids
+     * @return array<int, string>
+     */
+    private function loadPageTitles(array $uids): array
+    {
+        if ($uids === []) {
+            return [];
+        }
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()
+            ->removeAll()
+            ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+
+        $rows = $queryBuilder
+            ->select('uid', 'title')
+            ->from('pages')
+            ->where(
+                $queryBuilder->expr()->in(
+                    'uid',
+                    $queryBuilder->createNamedParameter($uids, ArrayParameterType::INTEGER),
+                ),
+            )
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        $titles = [];
+        foreach ($rows as $row) {
+            $uid = ScalarValue::int($row['uid'] ?? null);
+            if ($uid > 0) {
+                $titles[$uid] = ScalarValue::string($row['title'] ?? null);
+            }
+        }
+
+        return $titles;
     }
 
     /**
